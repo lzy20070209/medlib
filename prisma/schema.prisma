@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USER
+  MEMBER
+}
+
+enum TaxonomyKind {
+  SUBJECT
+  CHAPTER
+  CATEGORY
+  QUESTION_TYPE
+  TAG
+}
+
+enum FileType {
+  PDF
+  IMAGE
+  TEXT
+}
+
+model User {
+  id           String    @id @default(cuid())
+  username     String    @unique
+  nickname     String
+  passwordHash String
+  role         Role      @default(USER)
+  isActive     Boolean   @default(true)
+  expiresAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     Session[]
+  favorites    Favorite[]
+  histories    History[]
+  materials    Material[] @relation("Uploader")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Taxonomy {
+  id        String             @id @default(cuid())
+  name      String
+  kind      TaxonomyKind
+  parentId  String?
+  parent    Taxonomy?          @relation("TaxonomyTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Taxonomy[]         @relation("TaxonomyTree")
+  sortOrder Int                @default(0)
+  createdAt DateTime           @default(now())
+  materials MaterialTaxonomy[]
+
+  @@unique([name, kind])
+  @@index([kind])
+}
+
+model Material {
+  id           String             @id @default(cuid())
+  title        String
+  description  String             @default("")
+  author       String             @default("")
+  fileType     FileType
+  fileKey      String?
+  trialFileKey String?
+  coverUrl     String?
+  pageCount    Int                @default(0)
+  trialPages   Int                @default(5)
+  isMemberOnly Boolean            @default(false)
+  isPublished  Boolean            @default(false)
+  isDeleted    Boolean            @default(false)
+  sortOrder    Int                @default(0)
+  views        Int                @default(0)
+  uploadedById String
+  uploadedBy   User               @relation("Uploader", fields: [uploadedById], references: [id])
+  taxonomies   MaterialTaxonomy[]
+  pages        MaterialPage[]
+  favorites    Favorite[]
+  histories    History[]
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  deletedAt    DateTime?
+
+  @@index([isDeleted, isPublished, sortOrder])
+  @@index([title])
+  @@index([views])
+}
+
+model MaterialTaxonomy {
+  materialId String
+  taxonomyId String
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  taxonomy   Taxonomy @relation(fields: [taxonomyId], references: [id], onDelete: Cascade)
+
+  @@id([materialId, taxonomyId])
+  @@index([taxonomyId])
+}
+
+model MaterialPage {
+  id         String   @id @default(cuid())
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  pageNumber Int
+  text       String?
+  imageKey   String?
+
+  @@unique([materialId, pageNumber])
+}
+
+model Favorite {
+  userId     String
+  materialId String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([userId, materialId])
+}
+
+model History {
+  userId     String
+  materialId String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  lastPage   Int      @default(1)
+  progress   Float    @default(0)
+  updatedAt  DateTime @updatedAt
+
+  @@id([userId, materialId])
+  @@index([userId, updatedAt])
+}
