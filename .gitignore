@@ -1,0 +1,27 @@
+# 依赖
+node_modules/
+
+# Next.js 构建产物
+.next/
+out/
+
+# 环境变量（含密码，绝不提交）
+.env
+.env.local
+.env.*.local
+
+# 本地私有文件存储（含上传的医学资料，绝不提交）
+.private-storage/
+
+# 生成的 PDF worker（由 postinstall 自动生成）
+public/pdf.worker.min.mjs
+public/pdf.worker.min.js
+
+# 日志与临时文件
+*.log
+.DS_Store
+*.tsbuildinfo
+
+# 保留环境变量示例文件
+!.env.example
+!.env.vercel.example
